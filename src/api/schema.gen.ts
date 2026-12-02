@@ -619,6 +619,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/entries/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One entry as an Excel file (a summary sheet and one sheet per form). Same access as viewing the entry. */
+        get: operations["exportEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin only. Reads a Field Dictionary .xlsx and returns the check table. Nothing is saved. */
+        post: operations["importPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin only. Creates draft logsheets, forms and fields from the good rows. It never changes a published version or a form that is already in the draft. */
+        post: operations["importApply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin only. A report as a table. Names: production, downtime, scrap, compliance, readings. group_by: production = machine | process | shift | operator | size | day; downtime = reason | machine | shift | day; scrap = type | machine | shift | day. readings: without parameter, a summary; with parameter, the trend of that parameter. With format=xlsx the same table comes as an Excel file. */
+        get: operations["runReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1155,6 +1223,89 @@ export interface components {
                 [key: string]: number;
             };
             warnings: components["schemas"]["Warning"][];
+        };
+        ImportUpload: {
+            /**
+             * Format: binary
+             * @description The Field Dictionary workbook (.xlsx
+             */
+            file: string;
+            /** @description Plant code. Default is the first plant in the file. */
+            plant?: string;
+            /** @description apply only: comma-separated logsheet codes. Empty = all. */
+            logsheets?: string;
+        };
+        ImportRow: {
+            /** @description Excel row number */
+            row: number;
+            field_id: string;
+            logsheet: string;
+            form: string;
+            label: string;
+            /** @enum {string} */
+            status: "ok" | "warning" | "error";
+            message: string;
+        };
+        ImportLogsheet: {
+            code: string;
+            name: string;
+            forms: number;
+            fields: number;
+            errors: number;
+            exists: boolean;
+            /** @enum {string} */
+            action: "create" | "add_to_draft" | "skip";
+            message: string;
+        };
+        ImportSummary: {
+            rows: number;
+            ok: number;
+            warnings: number;
+            errors: number;
+        };
+        ImportPreview: {
+            plant: string;
+            plants: string[];
+            summary: components["schemas"]["ImportSummary"];
+            logsheets: components["schemas"]["ImportLogsheet"][];
+            rows: components["schemas"]["ImportRow"][];
+        };
+        ImportApplied: {
+            code: string;
+            /** @enum {string} */
+            status: "created" | "updated" | "skipped";
+            forms: number;
+            fields: number;
+            message: string;
+            problems: string[] | null;
+        };
+        ImportResult: {
+            plant: string;
+            logsheets: components["schemas"]["ImportApplied"][];
+        };
+        ReportColumn: {
+            key: string;
+            label: string;
+            numeric: boolean;
+        };
+        ReportChart: {
+            /** @enum {string} */
+            kind: "bar" | "line" | "pareto";
+            x: string;
+            y: string[];
+        };
+        Report: {
+            name: string;
+            title: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            columns: components["schemas"]["ReportColumn"][];
+            rows: {
+                [key: string]: unknown;
+            }[];
+            chart?: components["schemas"]["ReportChart"] | null;
         };
     };
     responses: {
@@ -2309,6 +2460,114 @@ export interface operations {
                 };
             };
             404: components["responses"]["Error"];
+        };
+    };
+    exportEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The .xlsx file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    importPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportUpload"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
+                };
+            };
+            422: components["responses"]["Error"];
+        };
+    };
+    importApply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportUpload"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            422: components["responses"]["Error"];
+        };
+    };
+    runReport: {
+        parameters: {
+            query?: {
+                /** @description Default 6 days before to. */
+                from?: string;
+                /** @description Default today (plant time zone). */
+                to?: string;
+                plant_id?: components["parameters"]["PlantID"];
+                machine_id?: number;
+                group_by?: string;
+                parameter?: string;
+                format?: "json" | "xlsx";
+            };
+            header?: never;
+            path: {
+                name: "production" | "downtime" | "scrap" | "compliance" | "readings";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
 }

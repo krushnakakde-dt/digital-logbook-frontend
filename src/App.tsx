@@ -8,9 +8,11 @@ import Login from "@/pages/Login";
 import Designer from "@/pages/admin/Designer";
 import Entries from "@/pages/admin/Entries";
 import EntryView from "@/pages/admin/EntryView";
+import Import from "@/pages/admin/Import";
 import LogsheetDetail from "@/pages/admin/LogsheetDetail";
 import Logsheets from "@/pages/admin/Logsheets";
 import Overview from "@/pages/admin/Overview";
+import Reports from "@/pages/admin/Reports";
 import Users from "@/pages/admin/Users";
 import Fill from "@/pages/fill/Fill";
 import History from "@/pages/fill/History";
@@ -60,6 +62,8 @@ export default function App() {
           <Route path="versions/:id" element={<Designer />} />
           <Route path="entries" element={<Entries />} />
           <Route path="entries/:id" element={<EntryView />} />
+          <Route path="import" element={<Import />} />
+          <Route path="reports" element={<Reports />} />
           <Route path="users" element={<Users />} />
         </Route>
       )}

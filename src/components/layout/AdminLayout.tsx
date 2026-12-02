@@ -1,14 +1,15 @@
-import { ClipboardCheck, ClipboardList, LayoutDashboard, Users } from "lucide-react";
+import { BarChart3, ClipboardCheck, ClipboardList, FileUp, LayoutDashboard, Users } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import type { Me } from "@/api/hooks/auth";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "./UserMenu";
 
-// Menu items are added here slice by slice (Logsheets, Import, Entries, Reports come later).
 const nav = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/admin/logsheets", label: "Logsheets", icon: ClipboardList, end: false },
+  { to: "/admin/import", label: "Import", icon: FileUp, end: false },
   { to: "/admin/entries", label: "Entries", icon: ClipboardCheck, end: false },
+  { to: "/admin/reports", label: "Reports", icon: BarChart3, end: false },
   { to: "/admin/users", label: "Users", icon: Users, end: false },
 ];
 

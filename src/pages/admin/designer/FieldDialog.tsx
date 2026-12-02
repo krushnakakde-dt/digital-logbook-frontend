@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { AUTO_FILL_LABELS, keyFromLabel, TYPE_LABELS } from "@/lib/defs";
+import { AUTO_FILL_LABELS, keyFromLabel, REPORT_TAGS, TYPE_LABELS } from "@/lib/defs";
 import { ALL_TYPES, PARTS_FOR, isComputed, validFieldKey, type Part } from "@/lib/engine";
 import { ApiError, errorMessage } from "@/lib/errors";
 
@@ -263,7 +263,12 @@ function FieldForm({ form, field, versionId, onDone }: { form: FormDef; field: F
 
         <div className="col-span-3 space-y-1.5">
           <Label htmlFor="fd-tag">Report tag (optional)</Label>
-          <Input id="fd-tag" placeholder="e.g. production_kg" value={s.report_tag} onChange={(e) => set({ report_tag: e.target.value })} />
+          <NativeSelect id="fd-tag" value={s.report_tag} onChange={(e) => set({ report_tag: e.target.value })}>
+            <option value="">None</option>
+            {REPORT_TAGS.map((t) => (
+              <option key={t.value} value={t.value}>{t.label}</option>
+            ))}
+          </NativeSelect>
         </div>
 
         <div className="col-span-6 flex flex-wrap gap-6 pt-1">

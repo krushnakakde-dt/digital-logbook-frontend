@@ -54,3 +54,15 @@ export function keyFromLabel(label: string): string {
   if (!/^[a-z]/.test(k)) k = "f_" + k;
   return k.slice(0, 40).replace(/_+$/, "");
 }
+
+/** Report tags a field can have. The backend copies tagged values into the report tables on submit. */
+export const REPORT_TAGS = [
+  { value: "production_qty", label: "Production quantity" },
+  { value: "production_size", label: "Production size" },
+  { value: "production_hours", label: "Production hours" },
+  { value: "downtime_hours", label: "Downtime hours (matrix row = reason)" },
+  { value: "downtime_reason", label: "Downtime reason (for a table)" },
+  { value: "scrap_qty", label: "Scrap quantity" },
+  { value: "scrap_type", label: "Scrap type" },
+  { value: "reading", label: "Process reading (trend vs min / max)" },
+] as const;

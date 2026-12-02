@@ -1,7 +1,8 @@
-import { ArrowLeft, Ban, History, Loader2, RotateCcw } from "lucide-react";
+import { ArrowLeft, Ban, Download, History, Loader2, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { downloadEntry } from "@/api/hooks/reports";
 import { useAdminEntry, useEntryLog, useReopenEntry, useVoidEntry, type LogItem } from "@/api/hooks/entries";
 import { ErrorBox } from "@/components/ErrorBox";
 import { FormRenderer } from "@/components/FormRenderer";
@@ -47,6 +48,7 @@ export default function EntryView() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={() => downloadEntry(id).catch((err) => toast.error(errorMessage(err)))}><Download /> Excel</Button>
           {e.status === "submitted" && (
             <Button variant="outline" onClick={() => setAction("reopen")}><RotateCcw /> Reopen</Button>
           )}
