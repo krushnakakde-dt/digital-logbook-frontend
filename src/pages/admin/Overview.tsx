@@ -30,13 +30,15 @@ export default function Overview({ me }: { me: Me }) {
 
   const q = useOverview(plantId, date);
   const ov = q.data;
+  const total = ov ? Object.values(ov.counts).reduce((a, b) => a + b, 0) : 0;
+  const done = ov?.counts.submitted ?? 0;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Overview</h1>
-          <p className="text-sm text-muted-foreground">Welcome, {me.full_name || me.username}. Logsheets per machine and shift for {formatDate(date)}.</p>
+          <p className="text-sm text-muted-foreground">Welcome, {me.full_name || me.username}. Logsheets per machine and shift for {formatDate(date)}. The page refreshes by itself every minute.</p>
         </div>
         <div className="flex items-center gap-2">
           <NativeSelect
@@ -64,17 +66,38 @@ export default function Overview({ me }: { me: Me }) {
       {ov && (
         <>
           <div className="flex flex-wrap gap-2">
-            {ORDER.map((s) => (
-              <Link
-                key={s}
-                to={s === "missing" || s === "todo" ? "#" : `/admin/entries?plant_id=${ov.plant_id}&date_from=${ov.date}&date_to=${ov.date}&status=${s}`}
-                className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
-              >
-                <StatusBadge status={s} />
-                <span className="text-lg font-semibold">{ov.counts[s] ?? 0}</span>
-              </Link>
-            ))}
+            {ORDER.map((s) => {
+              const box = "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm";
+              const inner = (
+                <>
+                  <StatusBadge status={s} />
+                  <span className="text-lg font-semibold">{ov.counts[s] ?? 0}</span>
+                </>
+              );
+              // Missing and to-do have no entry to open, so they are plain boxes.
+              return s === "missing" || s === "todo" ? (
+                <div key={s} className={box}>{inner}</div>
+              ) : (
+                <Link key={s} to={`/admin/entries?plant_id=${ov.plant_id}&date_from=${ov.date}&date_to=${ov.date}&status=${s}`} className={cn(box, "hover:bg-muted")}>
+                  {inner}
+                </Link>
+              );
+            })}
           </div>
+          {total > 0 && (
+            <div className="space-y-1.5" aria-label="Progress of the day">
+              <div className="flex items-baseline justify-between text-sm">
+                <span><b>{done}</b> of {total} logsheets submitted</span>
+                <span className="text-muted-foreground">{Math.round((done / total) * 100)}%</span>
+              </div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(done / total) * 100}%` }} />
+              </div>
+              {(ov.counts.missing ?? 0) > 0 && (
+                <p className="text-sm text-red-700">{ov.counts.missing} logsheet{ov.counts.missing === 1 ? " was" : "s were"} not filled in a shift that is over. Look for the red “Missing” tags below.</p>
+              )}
+            </div>
+          )}
 
           {ov.rows.length === 0 ? (
             <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground">This plant has no machines yet. Add them in pgAdmin.</p>

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Eye, Loader2, Pencil, Plus, Rocket } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, BarChart3, CheckCircle2, Eye, Loader2, Pencil, Plus, Rocket } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -31,6 +31,9 @@ export default function Designer() {
   const v = q.data;
   const readOnly = v.status !== "draft";
   const form = v.forms.find((f) => f.id === selected) ?? v.forms[0];
+  const allFields = v.forms.flatMap((f) => f.fields);
+  const fieldCount = allFields.length;
+  const taggedCount = allFields.filter((x) => x.report_tag).length;
 
   const runCheck = () =>
     d.check.mutate(undefined, {
@@ -114,6 +117,16 @@ export default function Designer() {
               );
             })}
           </ul>
+        </div>
+      )}
+
+      {!readOnly && taggedCount === 0 && fieldCount > 0 && (
+        <div className="flex items-start gap-2 rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900">
+          <BarChart3 className="mt-0.5 size-4 shrink-0" />
+          <span>
+            No field has a <b>report tag</b> yet, so reports will stay empty for this logsheet. Open a field and choose a tag
+            (for example “Production quantity” or “Downtime hours”).
+          </span>
         </div>
       )}
 

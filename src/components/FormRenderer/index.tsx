@@ -17,6 +17,8 @@ type Props = {
   lookups: Lookups;
   readOnly?: boolean;
   size?: "md" | "lg";
+  /** The page already shows the values the app fills (machine, date, shift, operator): do not repeat them. */
+  hideAuto?: boolean;
 };
 
 /**
@@ -24,7 +26,7 @@ type Props = {
  * Formulas and totals are computed here for display; the backend computes them again on save.
  * Enter moves to the next field.
  */
-export function FormRenderer({ form, data, onChange, context, issues, lookups, readOnly = false, size = "md" }: Props) {
+export function FormRenderer({ form, data, onChange, context, issues, lookups, readOnly = false, size = "md", hideAuto = false }: Props) {
   const schema = useMemo(() => ({ forms: [form] }), [form]);
   // Read-only shows exactly what was stored (the server already computed it).
   // Recomputing would replace stored app values, e.g. the operator name with the viewer's name.
@@ -50,7 +52,7 @@ export function FormRenderer({ form, data, onChange, context, issues, lookups, r
     next?.focus();
   };
 
-  const props = { form, raw: data, computed, issues: map, lookups, readOnly, size, setValue, addRow, removeRow };
+  const props = { form, raw: data, computed, issues: map, lookups, readOnly, size, setValue, addRow, removeRow, hideAuto };
   return (
     <div onKeyDown={onKeyDown} className="space-y-6">
       {hasHeader(form) && <HeaderPart {...props} />}

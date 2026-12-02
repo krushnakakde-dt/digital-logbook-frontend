@@ -1,12 +1,47 @@
+import { Lock } from "lucide-react";
 import { partFields } from "@/lib/engine";
 import { FieldInput } from "../fields/FieldInput";
 import { getIn, headerPath, pathKey } from "../paths";
 import type { PartProps } from "../types";
 
 /** Single fields, in a grid, grouped by section. */
-export function HeaderPart({ form, raw, computed, issues, lookups, readOnly, size, setValue }: PartProps) {
-  const fields = partFields(form, "header");
-  if (fields.length === 0) return null;
+export function HeaderPart({ form, raw, computed, issues, lookups, readOnly, size, setValue, hideAuto }: PartProps) {
+  const all = partFields(form, "header");
+  if (all.length === 0) return null;
+
+  // On the operator screen the values the app fills (machine, date, shift, operator) are one calm strip,
+  // not four big inputs. The operator only needs to see them, not type.
+  const autoFields = size === "lg" && !readOnly ? all.filter((f) => !!f.auto_fill) : [];
+  const fields = all.filter((f) => !autoFields.includes(f));
+  const strip =
+    autoFields.length > 0 && !hideAuto ? (
+      <div className="rounded-xl border bg-muted/40 p-4">
+        <div className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <Lock className="size-3.5" /> Filled in by the app
+        </div>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
+          {autoFields.map((f) => {
+            const p = headerPath(form, f.key);
+            const raw0 = getIn(computed, p);
+            const text = f.type === "lookup" ? (lookups[f.master_ref ?? ""]?.find((o) => o.code === String(raw0))?.label ?? String(raw0 ?? "")) : String(raw0 ?? "");
+            return (
+              <div key={f.key} data-path={pathKey(p)}>
+                <dt className="text-sm text-muted-foreground">{f.label}</dt>
+                <dd className="text-lg font-semibold">{text || "—"}</dd>
+              </div>
+            );
+          })}
+        </dl>
+      </div>
+    ) : null;
+  if (fields.length === 0) {
+    return (
+      <div className="space-y-4">
+        {strip}
+        {autoFields.length > 0 && <p className="text-base text-muted-foreground">Nothing to type on this page. Check the details above, then press Next.</p>}
+      </div>
+    );
+  }
 
   // Group consecutive fields with the same section.
   const groups: { section: string; fields: typeof fields }[] = [];
@@ -19,6 +54,7 @@ export function HeaderPart({ form, raw, computed, issues, lookups, readOnly, siz
 
   return (
     <div className="space-y-5">
+      {strip}
       {groups.map((g, gi) => (
         <fieldset key={gi} className="space-y-3">
           {g.section && <legend className="mb-2 text-sm font-semibold text-muted-foreground">{g.section}</legend>}

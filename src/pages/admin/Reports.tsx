@@ -153,12 +153,27 @@ export default function Reports() {
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-muted/30 p-3">
         <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Quick range</Label>
+          <div className="flex gap-1">
+            {[
+              { l: "Today", f: today, t: today },
+              { l: "7 days", f: shiftDays(today, -6), t: today },
+              { l: "30 days", f: shiftDays(today, -29), t: today },
+              { l: "This month", f: `${today.slice(0, 8)}01`, t: today },
+            ].map((r) => (
+              <Button key={r.l} size="sm" variant={from === r.f && to === r.t ? "default" : "outline"} onClick={() => { setFrom(r.f); setTo(r.t); }}>
+                {r.l}
+              </Button>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-1">
           <Label htmlFor="rp-from" className="text-xs text-muted-foreground">From</Label>
           <Input id="rp-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
         </div>
         <div className="space-y-1">
           <Label htmlFor="rp-to" className="text-xs text-muted-foreground">To</Label>
-          <Input id="rp-to" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+          <Input id="rp-to" type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} />
         </div>
         <div className="space-y-1">
           <Label className="text-xs text-muted-foreground">Plant</Label>

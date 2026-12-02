@@ -17,6 +17,7 @@ export type PartProps = {
   setValue: (path: (string | number)[], value: unknown) => void;
   addRow?: () => void;
   removeRow?: (index: number) => void;
+  hideAuto?: boolean;
 };
 
 export function issueMap(issues: Issue[]): Map<string, string> {
