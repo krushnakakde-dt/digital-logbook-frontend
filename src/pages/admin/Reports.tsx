@@ -8,7 +8,7 @@ import { ErrorBox } from "@/components/ErrorBox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { errorMessage } from "@/lib/errors";
 import { plantDate } from "@/lib/time";
@@ -177,7 +177,7 @@ export default function Reports() {
         </div>
         <div className="space-y-1">
           <Label className="text-xs text-muted-foreground">Plant</Label>
-          <NativeSelect
+          <Dropdown
             value={plantId ?? ""}
             onChange={(e) => {
               setPlantId(e.target.value ? Number(e.target.value) : undefined);
@@ -188,36 +188,36 @@ export default function Reports() {
             {(plants.data ?? []).map((p) => (
               <option key={p.id} value={p.id}>{p.code}</option>
             ))}
-          </NativeSelect>
+          </Dropdown>
         </div>
         <div className="space-y-1">
           <Label className="text-xs text-muted-foreground">Machine</Label>
-          <NativeSelect value={machineId ?? ""} onChange={(e) => setMachineId(e.target.value ? Number(e.target.value) : undefined)}>
+          <Dropdown value={machineId ?? ""} onChange={(e) => setMachineId(e.target.value ? Number(e.target.value) : undefined)}>
             <option value="">All machines</option>
             {(machines.data ?? []).map((m) => (
               <option key={m.id} value={m.id}>{m.code}</option>
             ))}
-          </NativeSelect>
+          </Dropdown>
         </div>
         {tab.groups && (
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Group by</Label>
-            <NativeSelect value={filter.group_by} onChange={(e) => setGroupBy({ ...groupBy, [name]: e.target.value })}>
+            <Dropdown value={filter.group_by} onChange={(e) => setGroupBy({ ...groupBy, [name]: e.target.value })}>
               {tab.groups.map((g) => (
                 <option key={g.v} value={g.v}>{g.l}</option>
               ))}
-            </NativeSelect>
+            </Dropdown>
           </div>
         )}
         {name === "readings" && (
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Parameter</Label>
-            <NativeSelect value={parameter} onChange={(e) => setParameter(e.target.value)}>
+            <Dropdown value={parameter} onChange={(e) => setParameter(e.target.value)}>
               <option value="">All (summary)</option>
               {parameters.map((p) => (
                 <option key={p} value={p}>{p}</option>
               ))}
-            </NativeSelect>
+            </Dropdown>
           </div>
         )}
         <Button

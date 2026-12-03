@@ -7,7 +7,7 @@ import { usePlants } from "@/api/hooks/masters";
 import { ErrorBox } from "@/components/ErrorBox";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { load, save } from "@/lib/storage";
 import { formatDate, plantDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ export default function Overview({ me }: { me: Me }) {
           <p className="text-sm text-muted-foreground">Welcome, {me.full_name || me.username}. Logsheets per machine and shift for {formatDate(date)}. The page refreshes by itself every minute.</p>
         </div>
         <div className="flex items-center gap-2">
-          <NativeSelect
+          <Dropdown
             className="w-56"
             value={plantId ?? ""}
             onChange={(e) => {
@@ -53,7 +53,7 @@ export default function Overview({ me }: { me: Me }) {
             {plants.data?.map((p) => (
               <option key={p.id} value={p.id}>{p.code} – {p.name}</option>
             ))}
-          </NativeSelect>
+          </Dropdown>
           <input type="date" max={plantDate()} className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
           <Button size="icon" variant="outline" title="Refresh" onClick={() => q.refetch()}><RefreshCw /></Button>
         </div>

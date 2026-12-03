@@ -5,7 +5,7 @@ import { api, unwrap } from "@/api/client";
 import { useMasterLists } from "@/api/hooks/defs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import type { MatrixRow } from "@/lib/engine";
 import { errorMessage } from "@/lib/errors";
 
@@ -89,12 +89,12 @@ export function MatrixRowsEditor({ rows, onChange, disabled, plantId }: { rows: 
             <Plus /> Add row
           </Button>
           <span className="text-sm text-muted-foreground">or</span>
-          <NativeSelect className="h-8 w-56" value={listCode} onChange={(e) => setListCode(e.target.value)}>
+          <Dropdown className="h-8 w-56" value={listCode} onChange={(e) => setListCode(e.target.value)}>
             <option value="">— Pick a master list —</option>
             {lists.data?.map((l) => (
               <option key={l.code} value={l.code}>{l.name} ({l.item_count})</option>
             ))}
-          </NativeSelect>
+          </Dropdown>
           <Button type="button" size="sm" variant="outline" disabled={!listCode} onClick={fillFromList}>
             <ListPlus /> Add rows from list
           </Button>

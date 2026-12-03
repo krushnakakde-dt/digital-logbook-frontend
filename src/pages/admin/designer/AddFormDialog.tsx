@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { LAYOUT_LABELS } from "@/lib/defs";
 import { ApiError, errorMessage } from "@/lib/errors";
 
@@ -49,11 +49,11 @@ export function AddFormDialog({ versionId, open, onOpenChange, onCreated }: { ve
           <div className="space-y-1.5">
             <Label htmlFor="af-layout">Layout</Label>
             <p className="text-xs text-muted-foreground">Header = single fields. Table = one row per coil/drum. Matrix = fixed rows such as downtime reasons.</p>
-            <NativeSelect id="af-layout" value={layout} onChange={(e) => setLayout(e.target.value as FormDef["layout"])}>
+            <Dropdown id="af-layout" value={layout} onChange={(e) => setLayout(e.target.value as FormDef["layout"])}>
               {Object.entries(LAYOUT_LABELS).map(([k, label]) => (
                 <option key={k} value={k}>{label}</option>
               ))}
-            </NativeSelect>
+            </Dropdown>
           </div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter>

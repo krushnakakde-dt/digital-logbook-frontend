@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
@@ -95,7 +95,7 @@ export default function Import() {
         {data && data.plants.length > 1 && (
           <div className="space-y-1">
             <Label htmlFor="imp-plant">Plant</Label>
-            <NativeSelect
+            <Dropdown
               id="imp-plant"
               value={plant}
               onChange={(e) => {
@@ -106,7 +106,7 @@ export default function Import() {
               {data.plants.map((p) => (
                 <option key={p} value={p}>{p}</option>
               ))}
-            </NativeSelect>
+            </Dropdown>
           </div>
         )}
         {preview.isPending && (

@@ -5,7 +5,7 @@ import { useDesigner, type FormDef } from "@/api/hooks/defs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { LAYOUT_LABELS } from "@/lib/defs";
 import { ApiError, errorMessage } from "@/lib/errors";
 import { MatrixRowsEditor } from "./MatrixRowsEditor";
@@ -48,11 +48,11 @@ export function FormSettings({ form, versionId, readOnly, plantId, onDeleted }: 
         </div>
         <div className="col-span-2 space-y-1.5">
           <Label htmlFor="f-layout">Layout</Label>
-          <NativeSelect id="f-layout" value={v.layout} disabled={readOnly} onChange={(e) => setV({ ...v, layout: e.target.value as FormDef["layout"] })}>
+          <Dropdown id="f-layout" value={v.layout} disabled={readOnly} onChange={(e) => setV({ ...v, layout: e.target.value as FormDef["layout"] })}>
             {Object.entries(LAYOUT_LABELS).map(([k, label]) => (
               <option key={k} value={k}>{label}</option>
             ))}
-          </NativeSelect>
+          </Dropdown>
         </div>
         {isTable && (
           <div className="col-span-2 space-y-1.5">

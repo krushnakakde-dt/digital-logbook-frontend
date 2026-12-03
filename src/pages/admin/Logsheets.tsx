@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { applyFieldErrors, errorMessage } from "@/lib/errors";
 
@@ -44,12 +44,12 @@ export default function Logsheets() {
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
           <Input className="pl-8" placeholder="Search code, name, doc no." value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <NativeSelect className="w-56" value={plantId ?? ""} onChange={(e) => setPlantId(e.target.value ? Number(e.target.value) : null)}>
+        <Dropdown className="w-56" value={plantId ?? ""} onChange={(e) => setPlantId(e.target.value ? Number(e.target.value) : null)}>
           <option value="">All plants</option>
           {plants.data?.map((p) => (
             <option key={p.id} value={p.id}>{p.code} – {p.name}</option>
           ))}
-        </NativeSelect>
+        </Dropdown>
         <label className="flex cursor-pointer items-center gap-2 text-sm">
           <Checkbox checked={showInactive} onCheckedChange={(c) => setShowInactive(c === true)} />
           Show inactive
@@ -188,12 +188,12 @@ function NewLogsheetForm({ onDone }: { onDone: () => void }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="plant_id">Plant</Label>
-          <NativeSelect id="plant_id" aria-invalid={!!errors.plant_id} {...register("plant_id")}>
+          <Dropdown id="plant_id" aria-invalid={!!errors.plant_id} {...register("plant_id")}>
             <option value="">— Choose —</option>
             {plants.data?.map((p) => (
               <option key={p.id} value={p.id}>{p.code} – {p.name}</option>
             ))}
-          </NativeSelect>
+          </Dropdown>
           <FieldError message={errors.plant_id?.message} />
         </div>
         <div className="col-span-2 space-y-2">
@@ -211,10 +211,10 @@ function NewLogsheetForm({ onDone }: { onDone: () => void }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="frequency">Filled</Label>
-          <NativeSelect id="frequency" {...register("frequency")}>
+          <Dropdown id="frequency" {...register("frequency")}>
             <option value="shift">Per shift</option>
             <option value="day">Per day</option>
-          </NativeSelect>
+          </Dropdown>
         </div>
       </div>
       {formError && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{formError}</p>}
@@ -302,10 +302,10 @@ function EditLogsheetForm({ l, onDone }: { l: Logsheet; onDone: () => void }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="e-freq">Filled</Label>
-          <NativeSelect id="e-freq" {...register("frequency")}>
+          <Dropdown id="e-freq" {...register("frequency")}>
             <option value="shift">Per shift</option>
             <option value="day">Per day</option>
-          </NativeSelect>
+          </Dropdown>
         </div>
       </div>
       {formError && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{formError}</p>}

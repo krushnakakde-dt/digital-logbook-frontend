@@ -8,7 +8,7 @@ import { ErrorBox } from "@/components/ErrorBox";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatDateTime } from "@/lib/time";
 
@@ -51,12 +51,12 @@ export default function Entries() {
   const sel = (k: string, label: string, opts: { v: string | number; l: string }[], all = "All") => (
     <div className="space-y-1">
       <Label className="text-xs text-muted-foreground">{label}</Label>
-      <NativeSelect value={params.get(k) ?? ""} onChange={(e) => set(k, e.target.value)}>
+      <Dropdown value={params.get(k) ?? ""} onChange={(e) => set(k, e.target.value)}>
         <option value="">{all}</option>
         {opts.map((o) => (
           <option key={o.v} value={o.v}>{o.l}</option>
         ))}
-      </NativeSelect>
+      </Dropdown>
     </div>
   );
 

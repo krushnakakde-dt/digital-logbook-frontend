@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { applyFieldErrors, errorMessage } from "@/lib/errors";
 
 const schema = z
@@ -144,16 +144,16 @@ function UserForm({ user, onDone }: { user: User | null; onDone: () => void }) {
 
         <div className="space-y-2">
           <Label htmlFor="role">Role</Label>
-          <NativeSelect id="role" aria-invalid={!!errors.role} {...register("role")}>
+          <Dropdown id="role" aria-invalid={!!errors.role} {...register("role")}>
             <option value="operator">Operator</option>
             <option value="admin">Admin</option>
-          </NativeSelect>
+          </Dropdown>
           <FieldError message={errors.role?.message} />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="plant_id">Plant{role === "admin" && " (optional)"}</Label>
-          <NativeSelect
+          <Dropdown
             id="plant_id"
             aria-invalid={!!errors.plant_id}
             {...register("plant_id", {
@@ -169,20 +169,20 @@ function UserForm({ user, onDone }: { user: User | null; onDone: () => void }) {
                 {p.code} – {p.name}
               </option>
             ))}
-          </NativeSelect>
+          </Dropdown>
           <FieldError message={errors.plant_id?.message} />
         </div>
 
         <div className="col-span-2 space-y-2">
           <Label htmlFor="employee_id">Linked employee (optional)</Label>
-          <NativeSelect id="employee_id" disabled={plantId === null} aria-invalid={!!errors.employee_id} {...register("employee_id")}>
+          <Dropdown id="employee_id" disabled={plantId === null} aria-invalid={!!errors.employee_id} {...register("employee_id")}>
             <option value="">— None —</option>
             {employees.data?.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.code} – {e.name} {e.designation && `(${e.designation})`}
               </option>
             ))}
-          </NativeSelect>
+          </Dropdown>
           {employees.isError && <p className="text-sm text-destructive">{errorMessage(employees.error)}</p>}
           <FieldError message={errors.employee_id?.message} />
         </div>

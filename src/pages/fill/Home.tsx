@@ -8,7 +8,7 @@ import { ErrorBox } from "@/components/ErrorBox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { errorMessage } from "@/lib/errors";
 import { load, save } from "@/lib/storage";
 import { formatDate, formatDateTime } from "@/lib/time";
@@ -97,12 +97,12 @@ export default function Home({ me }: { me: Me }) {
               ))}
             </div>
           ) : (
-            <NativeSelect id="machine" className="h-12 text-base" value={choice.machineId ?? ""} onChange={(e) => update({ machineId: e.target.value ? Number(e.target.value) : null })}>
+            <Dropdown id="machine" className="h-12 text-base" value={choice.machineId ?? ""} onChange={(e) => update({ machineId: e.target.value ? Number(e.target.value) : null })}>
               <option value="">— Choose your machine —</option>
               {machines.map((m) => (
                 <option key={m.id} value={m.id}>{m.code} – {m.name}</option>
               ))}
-            </NativeSelect>
+            </Dropdown>
           )}
         </div>
         <div className="space-y-2">

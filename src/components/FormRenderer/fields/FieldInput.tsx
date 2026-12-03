@@ -1,6 +1,7 @@
 import { PenLine } from "lucide-react";
 import type { Field } from "@/lib/engine";
 import { isComputed } from "@/lib/engine";
+import { Dropdown } from "@/components/ui/dropdown";
 import { cn } from "@/lib/utils";
 import { fmtNumber } from "../paths";
 import type { Lookups } from "../types";
@@ -77,13 +78,24 @@ export function FieldInput({ field, value, onChange, error, readOnly, lookups, s
           : (lookups[field.master_ref ?? ""] ?? []);
       const known = str === "" || opts.some((o) => o.code === str);
       return (
-        <select {...common} value={str} disabled={readOnly} onChange={(e) => onChange(e.target.value || null)}>
+        <Dropdown
+          id={path}
+          data-field-input=""
+          data-path={path}
+          aria-invalid={!!error}
+          aria-label={field.label}
+          className={cn(compact && "min-w-24")}
+          triggerClassName={cn(h, "bg-background px-2.5")}
+          value={str}
+          disabled={readOnly}
+          onChange={(e) => onChange(e.target.value || null)}
+        >
           <option value="">—</option>
           {!known && <option value={str}>{str} (not in list)</option>}
           {opts.map((o) => (
             <option key={o.code} value={o.code}>{o.label}</option>
           ))}
-        </select>
+        </Dropdown>
       );
     }
     case "ok_notok":

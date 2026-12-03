@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { errorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/time";
@@ -232,10 +232,10 @@ function DetailsTab({ l }: { l: Detail }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="d-freq">Filled</Label>
-          <NativeSelect id="d-freq" value={v.frequency} onChange={(e) => setV({ ...v, frequency: e.target.value as "shift" | "day" })}>
+          <Dropdown id="d-freq" value={v.frequency} onChange={(e) => setV({ ...v, frequency: e.target.value as "shift" | "day" })}>
             <option value="shift">Per shift</option>
             <option value="day">Per day</option>
-          </NativeSelect>
+          </Dropdown>
         </div>
         <label className="flex items-end gap-2 pb-2 text-sm">
           <Checkbox checked={v.active} onCheckedChange={(c) => setV({ ...v, active: c === true })} /> Active

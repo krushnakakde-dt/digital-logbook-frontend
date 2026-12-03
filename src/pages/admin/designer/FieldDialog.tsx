@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Dropdown } from "@/components/ui/dropdown";
 import { AUTO_FILL_LABELS, keyFromLabel, REPORT_TAGS, TYPE_LABELS } from "@/lib/defs";
 import { ALL_TYPES, PARTS_FOR, isComputed, validFieldKey, type Part } from "@/lib/engine";
 import { ApiError, errorMessage } from "@/lib/errors";
@@ -150,21 +150,21 @@ function FieldForm({ form, field, versionId, onDone }: { form: FormDef; field: F
 
         <div className="col-span-3 space-y-1.5">
           <Label htmlFor="fd-type">Type</Label>
-          <NativeSelect id="fd-type" value={s.type} onChange={(e) => set({ type: e.target.value as State["type"] })}>
+          <Dropdown id="fd-type" value={s.type} onChange={(e) => set({ type: e.target.value as State["type"] })}>
             {ALL_TYPES.map((t) => (
               <option key={t} value={t}>{TYPE_LABELS[t]}</option>
             ))}
-          </NativeSelect>
+          </Dropdown>
           {err("type")}
         </div>
         {parts.length > 1 ? (
           <div className="col-span-3 space-y-1.5">
             <Label htmlFor="fd-part">Part of the form</Label>
-            <NativeSelect id="fd-part" value={s.part} onChange={(e) => set({ part: e.target.value as Part })}>
+            <Dropdown id="fd-part" value={s.part} onChange={(e) => set({ part: e.target.value as Part })}>
               {parts.map((p) => (
                 <option key={p} value={p}>{p === "header" ? "Header (single field)" : p === "table" ? "Table column" : "Matrix column"}</option>
               ))}
-            </NativeSelect>
+            </Dropdown>
             {err("part")}
           </div>
         ) : (
@@ -229,7 +229,7 @@ function FieldForm({ form, field, versionId, onDone }: { form: FormDef; field: F
         {s.type === "lookup" && (
           <div className="col-span-6 space-y-1.5">
             <Label htmlFor="fd-ref">Master list</Label>
-            <NativeSelect id="fd-ref" value={s.master_ref} onChange={(e) => set({ master_ref: e.target.value })}>
+            <Dropdown id="fd-ref" value={s.master_ref} onChange={(e) => set({ master_ref: e.target.value })}>
               <option value="">— Choose —</option>
               <option value="machines">Machines</option>
               <option value="shifts">Shifts</option>
@@ -237,7 +237,7 @@ function FieldForm({ form, field, versionId, onDone }: { form: FormDef; field: F
               {lists.data?.map((l) => (
                 <option key={l.code} value={`list:${l.code}`}>{l.name}</option>
               ))}
-            </NativeSelect>
+            </Dropdown>
             {err("master_ref")}
           </div>
         )}
@@ -245,11 +245,11 @@ function FieldForm({ form, field, versionId, onDone }: { form: FormDef; field: F
         {s.part === "header" && (
           <div className="col-span-3 space-y-1.5">
             <Label htmlFor="fd-auto">Filled by the app</Label>
-            <NativeSelect id="fd-auto" value={s.auto_fill} onChange={(e) => set({ auto_fill: e.target.value as State["auto_fill"] })}>
+            <Dropdown id="fd-auto" value={s.auto_fill} onChange={(e) => set({ auto_fill: e.target.value as State["auto_fill"] })}>
               {Object.entries(AUTO_FILL_LABELS).map(([k, label]) => (
                 <option key={k} value={k}>{label}</option>
               ))}
-            </NativeSelect>
+            </Dropdown>
             {err("auto_fill")}
           </div>
         )}
@@ -263,12 +263,12 @@ function FieldForm({ form, field, versionId, onDone }: { form: FormDef; field: F
 
         <div className="col-span-3 space-y-1.5">
           <Label htmlFor="fd-tag">Report tag (optional)</Label>
-          <NativeSelect id="fd-tag" value={s.report_tag} onChange={(e) => set({ report_tag: e.target.value })}>
+          <Dropdown id="fd-tag" value={s.report_tag} onChange={(e) => set({ report_tag: e.target.value })}>
             <option value="">None</option>
             {REPORT_TAGS.map((t) => (
               <option key={t.value} value={t.value}>{t.label}</option>
             ))}
-          </NativeSelect>
+          </Dropdown>
         </div>
 
         <div className="col-span-6 flex flex-wrap gap-6 pt-1">
