@@ -13,6 +13,7 @@ import { errorMessage } from "@/lib/errors";
 import { load, save } from "@/lib/storage";
 import { formatDate, formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { TopBarPath } from "@/components/layout/TopBarPath";
 
 type Choice = { machineId: number | null; shiftId: number | null; date: string };
 const CHOICE_KEY = "logsheet.fill.choice";
@@ -69,26 +70,26 @@ export default function Home({ me }: { me: Me }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold">Hello, {me.full_name || me.username}</h1>
-          <p className="text-base text-muted-foreground">Choose your machine and shift, then fill in the logsheets.</p>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="date" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Date</Label>
-          <input
-            id="date"
-            type="date"
-            max={current.today}
-            className="block h-12 rounded-lg border border-input bg-background px-3 text-base shadow-sm"
-            value={choice.date}
-            onChange={(e) => update({ date: e.target.value })}
-          />
-        </div>
-      </div>
+      <TopBarPath
+        title={`Hello, ${me.full_name || me.username}`}
+        details="Choose your machine and shift, then fill in the logsheets."
+        actions={
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Date
+            <input
+              id="date"
+              type="date"
+              max={current.today}
+              className="h-10 rounded-md border border-input bg-background px-3 text-base text-foreground shadow-sm"
+              value={choice.date}
+              onChange={(e) => update({ date: e.target.value })}
+            />
+          </label>
+        }
+      />
 
-      <div className="grid gap-5 rounded-2xl border bg-card p-5 shadow-sm md:grid-cols-[1fr_auto] md:gap-10">
-        <div className="space-y-2">
+      <div className="flex flex-wrap items-stretch gap-x-8 gap-y-5 rounded-xl border bg-card p-5 shadow-sm">
+        <div className="min-w-0 space-y-2">
           <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Machine</Label>
           {machines.length <= 8 ? (
             <div className="flex flex-wrap gap-2">
@@ -105,6 +106,7 @@ export default function Home({ me }: { me: Me }) {
             </Dropdown>
           )}
         </div>
+        <div className="hidden w-px bg-border md:block" />
         <div className="space-y-2">
           <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Shift</Label>
           <div className="flex flex-wrap gap-2">
@@ -123,94 +125,106 @@ export default function Home({ me }: { me: Me }) {
 
       {machines.length === 0 && <p className="text-lg">You have no machines yet. Ask the admin.</p>}
       {machines.length > 0 && !ready && (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed py-14 text-center text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-card py-14 text-center text-muted-foreground">
           <ClipboardList className="size-10" />
           <p className="text-lg">Tap your machine above to see the logsheets for this shift.</p>
         </div>
       )}
 
       {ready && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold">
-              {machine?.code} <span className="font-normal text-muted-foreground">· {shift?.name} · {formatDate(choice.date)}</span>
-            </h2>
-            {items.length > 0 && (
-              <div className="flex items-center gap-3" aria-label="Progress">
-                <div className="h-2.5 w-40 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(done / items.length) * 100}%` }} />
-                </div>
-                <span className={cn("text-sm font-medium", done === items.length ? "text-emerald-700" : "text-muted-foreground")}>
-                  {done === items.length ? "All submitted" : `${done} of ${items.length} submitted`}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {today.isError && <ErrorBox error={today.error} onRetry={() => today.refetch()} />}
-          {today.isPending && <p className="text-muted-foreground">Loading…</p>}
-          {today.data?.length === 0 && <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">No live logsheets on this machine yet. Ask the admin.</p>}
-          {items.length > 0 && done === items.length && (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900">
-              <CheckCircle2 className="size-5" /> All done for this shift. Thank you!
-            </div>
+        <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+          <ShiftHeader
+            title={`${machine?.code ?? ""} · ${shift?.name ?? ""}`}
+            sub={`${machine?.name ?? ""} · ${shift ? `${shift.start_time}–${shift.end_time}` : ""} · ${formatDate(choice.date)}`}
+            done={done}
+            total={items.length}
+          />
+          {today.isError && <div className="p-5"><ErrorBox error={today.error} onRetry={() => today.refetch()} /></div>}
+          {today.isPending && <p className="p-5 text-muted-foreground">Loading…</p>}
+          {today.data?.length === 0 && <p className="p-10 text-center text-muted-foreground">No live logsheets on this machine yet. Ask the admin.</p>}
+          {items.length > 0 && (
+            <ul className="divide-y">
+              {items.map((it) => (
+                <li key={it.logsheet_id}>
+                  <LogsheetRow
+                    it={it}
+                    isNext={it.logsheet_id === nextId}
+                    busy={open.isPending && open.variables?.logsheet_id === it.logsheet_id}
+                    disabled={open.isPending}
+                    onOpen={() => start(it)}
+                  />
+                </li>
+              ))}
+            </ul>
           )}
-
-          <ul className="grid gap-4 md:grid-cols-2">
-            {items.map((it) => (
-              <li key={it.logsheet_id}>
-                <LogsheetCard it={it} isNext={it.logsheet_id === nextId} busy={open.isPending && open.variables?.logsheet_id === it.logsheet_id} disabled={open.isPending} onOpen={() => start(it)} />
-              </li>
-            ))}
-          </ul>
         </section>
       )}
     </div>
   );
 }
 
+/** Top of the shift panel: which machine and shift, and how many logsheets are submitted. */
+function ShiftHeader({ title, sub, done, total }: { title: string; sub: string; done: number; total: number }) {
+  const all = total > 0 && done === total;
+  return (
+    <div className={cn("flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4", all && "bg-emerald-50")}>
+      <div className="flex items-center gap-3">
+        {all && <CheckCircle2 className="size-7 shrink-0 text-emerald-600" />}
+        <div>
+          <h2 className="text-lg font-semibold leading-tight">{title}</h2>
+          <p className={cn("text-sm", all ? "text-emerald-800" : "text-muted-foreground")}>
+            {all ? "All done for this shift. Thank you!" : sub}
+          </p>
+        </div>
+      </div>
+      {total > 0 && (
+        <div className="flex items-center gap-3" aria-label="Progress">
+          <span className={cn("text-sm font-medium tabular-nums", all ? "text-emerald-700" : "text-muted-foreground")}>
+            {done} of {total} submitted
+          </span>
+          <div className="h-2 w-32 overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(done / total) * 100}%` }} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const ACTION: Record<TodayItem["status"], string> = { reopened: "Fix and submit again", draft: "Continue", todo: "Start", submitted: "View" };
-const STRIPE: Record<TodayItem["status"], string> = {
-  reopened: "bg-amber-400",
-  draft: "bg-sky-400",
-  todo: "bg-zinc-300",
-  submitted: "bg-emerald-500",
+const ICON_TONE: Record<TodayItem["status"], string> = {
+  reopened: "bg-amber-100 text-amber-700",
+  draft: "bg-sky-100 text-sky-700",
+  todo: "bg-muted text-muted-foreground",
+  submitted: "bg-emerald-100 text-emerald-700",
 };
 
-/** One logsheet of the shift: what it is, where it stands, and one clear button. */
-function LogsheetCard({ it, isNext, busy, disabled, onOpen }: { it: TodayItem; isNext: boolean; busy: boolean; disabled: boolean; onOpen: () => void }) {
+/** One logsheet of the shift as a row: what it is, where it stands, and one clear button. */
+function LogsheetRow({ it, isNext, busy, disabled, onOpen }: { it: TodayItem; isNext: boolean; busy: boolean; disabled: boolean; onOpen: () => void }) {
   const st = STATUS[it.status];
   return (
-    <div className={cn("relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-sm", isNext && "ring-2 ring-primary", it.status === "reopened" && "bg-amber-50")}>
-      <div className={cn("h-1.5", STRIPE[it.status])} />
-      <div className="flex flex-1 flex-col gap-3 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <st.icon className={cn("mt-0.5 size-6 shrink-0", it.status === "submitted" ? "text-emerald-600" : "text-muted-foreground")} />
-            <div>
-              <div className="text-xl font-semibold leading-tight">{it.name}</div>
-              <div className="text-sm text-muted-foreground">{it.code} · Rev {it.rev}</div>
-            </div>
-          </div>
-          <Badge variant={st.badge} className="shrink-0 text-sm">{st.label}</Badge>
+    <div className={cn("relative flex flex-wrap items-center gap-4 px-5 py-4", isNext && "bg-primary/[0.03]", it.status === "reopened" && "bg-amber-50/60")}>
+      {isNext && <span className="absolute inset-y-0 left-0 w-1 bg-primary" />}
+      <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", ICON_TONE[it.status])}>
+        <st.icon className="size-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-lg font-semibold leading-tight">{it.name}</span>
+          <Badge variant={st.badge}>{st.label}</Badge>
+          {isNext && <span className="text-xs font-medium text-primary">Next to do</span>}
+        </div>
+        <div className="text-sm text-muted-foreground">
+          {it.code} · Rev {it.rev} · {it.updated_at ? `Last saved ${formatDateTime(it.updated_at)}` : "Not started yet"}
         </div>
         {it.status === "reopened" && (
-          <p className="rounded-lg bg-amber-100 p-2 text-sm text-amber-900">Admin asked for a change: {it.reopen_reason}</p>
+          <p className="mt-2 rounded-md bg-amber-100 px-2.5 py-1.5 text-sm text-amber-900">Admin asked for a change: {it.reopen_reason}</p>
         )}
-        <p className="text-sm text-muted-foreground">
-          {it.updated_at ? `Last saved ${formatDateTime(it.updated_at)}` : "Not started yet"}
-        </p>
-        <Button
-          size="lg"
-          variant={isNext ? "default" : "outline"}
-          className="mt-auto h-12 justify-between text-base"
-          disabled={disabled}
-          onClick={onOpen}
-        >
-          {ACTION[it.status]}
-          {busy ? <Loader2 className="animate-spin" /> : <ChevronRight />}
-        </Button>
       </div>
+      <Button size="lg" variant={isNext ? "default" : "outline"} className="h-11 min-w-36 justify-between text-base" disabled={disabled} onClick={onOpen}>
+        {ACTION[it.status]}
+        {busy ? <Loader2 className="animate-spin" /> : <ChevronRight />}
+      </Button>
     </div>
   );
 }
@@ -223,8 +237,8 @@ function Choice({ active, onClick, title, sub }: { active: boolean; onClick: () 
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "min-h-14 min-w-32 rounded-xl border-2 px-4 py-2 text-left shadow-sm transition-colors",
-        active ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted",
+        "min-h-14 min-w-32 rounded-lg border px-4 py-2 text-left transition-colors",
+        active ? "border-primary bg-primary text-primary-foreground shadow-sm" : "bg-background hover:border-foreground/30 hover:bg-muted/50",
       )}
     >
       <div className="text-lg font-semibold leading-tight">{title}</div>

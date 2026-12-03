@@ -32,7 +32,7 @@ export function CheckPage({ entry, forms, data, lockVersion, issues, onJump, onS
 
   return (
     <div className="space-y-4 rounded-xl border p-5">
-      <h2 className="text-xl font-semibold">Check & submit</h2>
+      <h2 className="text-lg font-semibold">Check & submit</h2>
       {issues.length === 0 ? (
         <div className="flex items-center gap-3 rounded-lg bg-emerald-50 p-4 text-emerald-900">
           <CheckCircle2 className="size-6" /> Everything looks right. You can submit.
@@ -47,7 +47,7 @@ export function CheckPage({ entry, forms, data, lockVersion, issues, onJump, onS
               const l = label(i);
               return (
                 <li key={n}>
-                  <button className="flex w-full items-center gap-3 px-4 py-3 text-left text-base hover:bg-muted" onClick={() => onJump(i)}>
+                  <button className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-muted" onClick={() => onJump(i)}>
                     <span className="w-48 shrink-0 text-muted-foreground">{l.form}</span>
                     <span className="flex-1">
                       <b>{l.field}</b>

@@ -15,7 +15,7 @@ export function HeaderPart({ form, raw, computed, issues, lookups, readOnly, siz
   const fields = all.filter((f) => !autoFields.includes(f));
   const strip =
     autoFields.length > 0 && !hideAuto ? (
-      <div className="rounded-xl border bg-muted/40 p-4">
+      <div className="rounded-lg border bg-muted/40 px-4 py-3">
         <div className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           <Lock className="size-3.5" /> Filled in by the app
         </div>
@@ -26,8 +26,8 @@ export function HeaderPart({ form, raw, computed, issues, lookups, readOnly, siz
             const text = f.type === "lookup" ? (lookups[f.master_ref ?? ""]?.find((o) => o.code === String(raw0))?.label ?? String(raw0 ?? "")) : String(raw0 ?? "");
             return (
               <div key={f.key} data-path={pathKey(p)}>
-                <dt className="text-sm text-muted-foreground">{f.label}</dt>
-                <dd className="text-lg font-semibold">{text || "—"}</dd>
+                <dt className="text-xs text-muted-foreground">{f.label}</dt>
+                <dd className="text-sm font-semibold">{text || "—"}</dd>
               </div>
             );
           })}
@@ -58,7 +58,7 @@ export function HeaderPart({ form, raw, computed, issues, lookups, readOnly, siz
       {groups.map((g, gi) => (
         <fieldset key={gi} className="space-y-3">
           {g.section && <legend className="mb-2 text-sm font-semibold text-muted-foreground">{g.section}</legend>}
-          <div className={size === "lg" ? "grid grid-cols-2 gap-x-6 gap-y-4" : "grid grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-3"}>
+          <div className={size === "lg" ? "grid grid-cols-2 gap-x-5 gap-y-3 xl:grid-cols-3" : "grid grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-3"}>
             {g.fields.map((f) => {
               const p = headerPath(form, f.key);
               const key = pathKey(p);
@@ -66,7 +66,7 @@ export function HeaderPart({ form, raw, computed, issues, lookups, readOnly, siz
               const useComputed = f.type === "calc" || f.type === "duration" || !!f.auto_fill || f.type === "signature";
               return (
                 <div key={f.key} className="space-y-1.5">
-                  <label htmlFor={key} className={size === "lg" ? "block text-base font-medium" : "block text-sm font-medium"}>
+                  <label htmlFor={key} className={size === "lg" ? "block text-sm font-medium" : "block text-sm font-medium"}>
                     {f.label}
                     {f.required && <span className="text-destructive"> *</span>}
                     {f.unit && <span className="ml-1 font-normal text-muted-foreground">({f.unit})</span>}

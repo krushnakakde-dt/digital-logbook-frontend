@@ -24,7 +24,7 @@ const base =
 
 /** One input for one field. Computed fields are shown read-only. */
 export function FieldInput({ field, value, onChange, error, readOnly, lookups, size, path, compact }: Props) {
-  const h = size === "lg" ? "h-11 text-base" : "h-9 text-sm";
+  const h = size === "lg" ? "h-10 text-sm" : "h-9 text-sm";
   const common = {
     id: path,
     "data-field-input": "",

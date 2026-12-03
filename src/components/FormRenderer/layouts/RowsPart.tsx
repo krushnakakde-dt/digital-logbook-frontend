@@ -54,7 +54,7 @@ export function RowsPart(props: PartProps) {
   return (
     <div className="space-y-2">
       <div className="overflow-x-auto rounded-lg border">
-        <table className={cn("w-full border-collapse", size === "lg" ? "text-base" : "text-sm")}>
+        <table className={cn("w-full border-collapse", "text-sm")}>
           <thead className="bg-muted/60">
             {showSections && (
               <tr>
@@ -119,7 +119,7 @@ export function RowsPart(props: PartProps) {
         </table>
       </div>
       {!matrix && !readOnly && (
-        <Button type="button" variant="outline" size={size === "lg" ? "lg" : "sm"} onClick={addRow}>
+        <Button type="button" variant="outline" size={size === "lg" ? "default" : "sm"} onClick={addRow}>
           <Plus /> Add row
         </Button>
       )}

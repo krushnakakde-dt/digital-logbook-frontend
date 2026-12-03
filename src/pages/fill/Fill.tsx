@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, CloudOff, Loader2, Lock, Save, Send } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { saveEntry, useEntry, type EntryDetail } from "@/api/hooks/fill";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -11,9 +11,10 @@ import { toEngineForm } from "@/lib/defs";
 import { compute, validate, type Context, type Data, type Issue } from "@/lib/engine";
 import { ApiError, errorMessage } from "@/lib/errors";
 import { load, remove, save } from "@/lib/storage";
-import { formatDateTime } from "@/lib/time";
+import { formatDate, formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { CheckPage } from "./CheckPage";
+import { TopBarPath } from "@/components/layout/TopBarPath";
 
 const AUTOSAVE_MS = 3_000; // save this long after the last keystroke
 const RETRY_MS = 10_000;
@@ -146,7 +147,7 @@ function FillEditor({ entry }: { entry: EntryDetail }) {
     void doSave(); // save on every Next / Back; typing continues while it runs
     setVisited((v) => new Set(v).add(to));
     setStep(to);
-    window.scrollTo({ top: 0 });
+    document.querySelector("main")?.scrollTo({ top: 0 }); // the page scrolls inside <main>, not the window
   };
 
   const jumpTo = (issue: Issue) => {
@@ -166,19 +167,14 @@ function FillEditor({ entry }: { entry: EntryDetail }) {
 
   return (
     <div className="space-y-5">
-      {/* The logsheet name and its save status. The machine, shift, date and operator are on the Common step. */}
-      <section className="rounded-2xl border bg-card p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Link to="/fill" className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
-              <ArrowLeft className="size-4" /> Home
-            </Link>
-            <h1 className="text-2xl font-semibold">{entry.logsheet_name}</h1>
-            <span className="rounded-full border bg-muted/50 px-2.5 py-0.5 text-sm font-medium">{entry.logsheet_code} · Rev {entry.rev}</span>
-          </div>
-          <SaveBadge state={state} savedAt={savedAt} readOnly={readOnly} onSave={() => void doSave()} />
-        </div>
-      </section>
+      {/* The logsheet name and its save status sit in the top bar. The machine, shift, date and operator are on the Common step. */}
+      <TopBarPath
+        parts={[{ label: "Home", to: "/fill" }]}
+        title={entry.logsheet_name}
+        badge={<Badge variant="outline" className="font-mono">{entry.logsheet_code} · Rev {entry.rev}</Badge>}
+        details={`${entry.machine_code} · ${entry.shift_name} · ${formatDate(entry.entry_date)}`}
+        actions={<SaveBadge state={state} savedAt={savedAt} readOnly={readOnly} onSave={() => void doSave()} />}
+      />
 
       {state === "offline" && (
         <div role="alert" className="flex items-center gap-3 rounded-lg border border-amber-400 bg-amber-50 p-3 text-amber-900">
@@ -203,117 +199,140 @@ function FillEditor({ entry }: { entry: EntryDetail }) {
         <div className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-amber-900">Reopened by admin: {entry.reopen_reason}</div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      {/* Steps: a list on the left (a row on small screens) */}
       {(() => {
         // A form counts as done only after the operator has opened it and it has no problems.
         const isDone = (i: number) => (readOnly || visited.has(i)) && submitIssues.every((x) => x.form !== forms[i]!.code);
-        const doneCount = forms.filter((_, i) => isDone(i)).length;
+        const total = forms.length + (readOnly ? 0 : 1);
+        const onCheck = step === forms.length;
         return (
-          <aside className="flex min-w-0 flex-wrap items-center gap-2">
-            {!readOnly && (
-              <span className="mr-1 shrink-0 text-sm font-medium text-muted-foreground">
-                {step < forms.length ? `Step ${step + 1} of ${forms.length}` : "Last step"}
-              </span>
-            )}
-            <nav className="contents" aria-label="Forms">
-              {forms.map((f, i) => {
-                const n = countFor(f.code);
-                const here = i === step;
-                const ok = !here && isDone(i);
-                return (
-                  <button
-                    key={f.code}
-                    onClick={() => go(i)}
-                    aria-current={here ? "step" : undefined}
-                    className={cn(
-                      "flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
-                      here ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
-                      !here && n > 0 && "border-destructive/50",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                        here ? "bg-primary-foreground text-primary" : ok ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {ok ? <CheckCircle2 className="size-4" /> : i + 1}
-                    </span>
-                    <span className="max-w-40 truncate">{f.name}</span>
-                    {n > 0 && <span className="rounded-full bg-destructive px-1.5 text-xs text-white">{n}</span>}
-                  </button>
-                );
-              })}
-              {!readOnly && (
-                <button
-                  onClick={() => go(forms.length)}
-                  aria-current={step === forms.length ? "step" : undefined}
-                  className={cn(
-                    "flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors",
-                    step === forms.length ? "border-primary bg-primary text-primary-foreground" : "border-dashed bg-card hover:bg-muted",
-                  )}
-                >
-                  <Send className="size-4" /> Check & submit
-                </button>
-              )}
+          <section className="rounded-xl border bg-card shadow-sm">
+            {/* Stepper: one connected row of steps. Done steps show a tick, steps with problems show a red count. */}
+            <nav aria-label="Forms" className="overflow-x-auto border-b px-4 py-3">
+              <ol className="flex min-w-max items-center">
+                {forms.map((f, i) => {
+                  const n = countFor(f.code);
+                  const here = i === step;
+                  const ok = !here && isDone(i);
+                  return (
+                    <li key={f.code} className="flex items-center">
+                      {i > 0 && <span className={cn("mx-2 h-px w-6 shrink-0", isDone(i - 1) ? "bg-emerald-400" : "bg-border")} />}
+                      <StepButton
+                        here={here}
+                        onClick={() => go(i)}
+                        mark={ok ? <CheckCircle2 className="size-4" /> : i + 1}
+                        tone={here ? "here" : n > 0 ? "bad" : ok ? "ok" : "idle"}
+                        label={f.name}
+                        count={n}
+                      />
+                    </li>
+                  );
+                })}
+                {!readOnly && (
+                  <li className="flex items-center">
+                    <span className="mx-2 h-px w-6 shrink-0 bg-border" />
+                    <StepButton
+                      here={onCheck}
+                      onClick={() => go(forms.length)}
+                      mark={<Send className="size-3.5" />}
+                      tone={onCheck ? "here" : "idle"}
+                      label="Check & submit"
+                      count={0}
+                    />
+                  </li>
+                )}
+              </ol>
             </nav>
-            {!readOnly && <span className="ml-auto shrink-0 text-sm text-muted-foreground">{doneCount} of {forms.length} checked</span>}
-          </aside>
+
+            {/* The step itself */}
+            {!onCheck && form ? (
+              <div className="p-5">
+                <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <div>
+                    <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Step {step + 1} of {total}
+                    </div>
+                    <h2 className="text-lg font-semibold leading-tight">{form.name}</h2>
+                  </div>
+                  {countFor(form.code) > 0 && (
+                    <span className="flex items-center gap-1.5 text-sm font-medium text-destructive">
+                      <AlertTriangle className="size-4" /> {countFor(form.code)} to fix on this page
+                    </span>
+                  )}
+                </div>
+                <FormRenderer form={form} data={data} onChange={onChange} context={context} issues={issuesHere} lookups={entry.lookups} readOnly={readOnly} size="lg" />
+              </div>
+            ) : (
+              <div className="p-5">
+                <CheckPage
+                  entry={entry}
+                  forms={forms}
+                  data={data}
+                  lockVersion={lockRef}
+                  issues={submitIssues}
+                  onJump={jumpTo}
+                  onServerIssues={(is) => {
+                    setServerIssues(is);
+                    if (is[0]) jumpTo(is[0]);
+                  }}
+                  beforeSubmit={() => doSave()}
+                  onSubmitted={() => {
+                    dirtyRef.current = false;
+                    remove(backupKey(entry.id));
+                    toast.success("Logsheet submitted.");
+                    navigate("/fill");
+                  }}
+                />
+              </div>
+            )}
+
+            {/* Footer of the same card: stays at the bottom of the screen while the form scrolls. */}
+            <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-b-xl border-t bg-card/95 px-5 py-3 backdrop-blur">
+              <Button variant="outline" disabled={step === 0} onClick={() => go(step - 1)}>
+                <ArrowLeft /> Back
+              </Button>
+              {step < forms.length - 1 ? (
+                <Button onClick={() => go(step + 1)}>
+                  Next: {forms[step + 1]?.name} <ArrowRight />
+                </Button>
+              ) : step === forms.length - 1 && !readOnly ? (
+                <Button onClick={() => go(forms.length)}>
+                  Check and submit <ArrowRight />
+                </Button>
+              ) : (
+                <span />
+              )}
+            </div>
+          </section>
         );
       })()}
-
-      <div className="min-w-0 space-y-5">
-
-      {step < forms.length && form ? (
-        <div className="rounded-xl border p-5">
-          <h2 className="mb-4 text-xl font-semibold">{form.name}</h2>
-          <FormRenderer form={form} data={data} onChange={onChange} context={context} issues={issuesHere} lookups={entry.lookups} readOnly={readOnly} size="lg" />
-        </div>
-      ) : (
-        <CheckPage
-          entry={entry}
-          forms={forms}
-          data={data}
-          lockVersion={lockRef}
-          issues={submitIssues}
-          onJump={jumpTo}
-          onServerIssues={(is) => {
-            setServerIssues(is);
-            if (is[0]) jumpTo(is[0]);
-          }}
-          beforeSubmit={() => doSave()}
-          onSubmitted={() => {
-            dirtyRef.current = false;
-            remove(backupKey(entry.id));
-            toast.success("Logsheet submitted.");
-            navigate("/fill");
-          }}
-        />
-      )}
-
-      <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-xl border bg-background/95 px-4 py-3 shadow-sm backdrop-blur">
-        <Button size="lg" variant="outline" className="h-12 text-base" disabled={step === 0} onClick={() => go(step - 1)}>
-          <ArrowLeft /> Back
-        </Button>
-        <span className="hidden text-sm text-muted-foreground sm:block">
-          {step < forms.length ? `${form?.name ?? ""} · ${step + 1} of ${forms.length}` : "Check and submit"}
-        </span>
-        {step < forms.length - 1 ? (
-          <Button size="lg" className="h-12 text-base" onClick={() => go(step + 1)}>
-            Next: {forms[step + 1]?.name} <ArrowRight />
-          </Button>
-        ) : step === forms.length - 1 && !readOnly ? (
-          <Button size="lg" className="h-12 text-base" onClick={() => go(forms.length)}>
-            Check and submit <ArrowRight />
-          </Button>
-        ) : (
-          <span />
-        )}
-      </div>
-      </div>
-      </div>
     </div>
+  );
+}
+
+type Tone = "here" | "ok" | "bad" | "idle";
+const MARK: Record<Tone, string> = {
+  here: "bg-primary text-primary-foreground",
+  ok: "bg-emerald-100 text-emerald-700",
+  bad: "bg-destructive/10 text-destructive",
+  idle: "bg-muted text-muted-foreground",
+};
+
+/** One step in the stepper: a round mark, the form name and a red problem count. */
+function StepButton({ here, onClick, mark, tone, label, count }: { here: boolean; onClick: () => void; mark: React.ReactNode; tone: Tone; label: string; count: number }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={here ? "step" : undefined}
+      className={cn(
+        "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors",
+        here ? "bg-primary/10 font-semibold text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
+    >
+      <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold", MARK[tone])}>{mark}</span>
+      <span className="max-w-44 truncate">{label}</span>
+      {count > 0 && <span className="rounded-full bg-destructive px-1.5 text-xs font-medium text-white">{count}</span>}
+    </button>
   );
 }
 

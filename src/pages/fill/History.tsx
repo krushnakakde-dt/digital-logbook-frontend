@@ -4,13 +4,14 @@ import { ErrorBox } from "@/components/ErrorBox";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatDateTime } from "@/lib/time";
+import { TopBarPath } from "@/components/layout/TopBarPath";
 
 /** Operator: my entries of the last 7 days. */
 export default function History() {
   const q = useHistory();
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">My entries · last 7 days</h1>
+      <TopBarPath title="My entries" details="Logsheets you filled in the last 7 days. Tap one to open it." />
       {q.isError ? (
         <ErrorBox error={q.error} onRetry={() => q.refetch()} />
       ) : (
