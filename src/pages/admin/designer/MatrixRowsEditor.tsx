@@ -45,7 +45,7 @@ export function MatrixRowsEditor({ rows, onChange, disabled, plantId }: { rows: 
 
   return (
     <div className="space-y-2">
-      <div className="overflow-hidden rounded-md border">
+      <div className="overflow-hidden rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>

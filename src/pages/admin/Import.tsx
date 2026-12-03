@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { TopBarPath } from "@/components/layout/TopBarPath";
 
 const ROW_STYLE: Record<string, string> = {
   ok: "text-emerald-700",
@@ -69,13 +70,11 @@ export default function Import() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold">Import</h1>
-        <p className="text-sm text-muted-foreground">
-          Load logsheets from the Field Dictionary (.xlsx). First you see a check table. Nothing is saved until you press Import.
-          Imported logsheets are drafts: open each one in the designer, check it, then publish.
-        </p>
-      </div>
+      <TopBarPath title="Import" details="Load logsheets from the Field Dictionary (.xlsx)." />
+      <p className="text-sm text-muted-foreground">
+        First you see a check table. Nothing is saved until you press Import.
+        Imported logsheets are drafts: open each one in the designer, check it, then publish.
+      </p>
 
       <div className="flex flex-wrap items-end gap-4 rounded-lg border bg-muted/30 p-4">
         <div className="space-y-1">

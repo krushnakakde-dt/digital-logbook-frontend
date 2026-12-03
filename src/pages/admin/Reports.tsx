@@ -12,6 +12,7 @@ import { Dropdown } from "@/components/ui/dropdown";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { errorMessage } from "@/lib/errors";
 import { plantDate } from "@/lib/time";
+import { TopBarPath } from "@/components/layout/TopBarPath";
 
 const TABS: { name: ReportName; label: string; groups?: { v: string; l: string }[] }[] = [
   {
@@ -137,7 +138,7 @@ export default function Reports() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Reports</h1>
+      <TopBarPath title="Reports" details="Production, downtime, scrap, compliance and parameter trends from filled logsheets." />
 
       <div className="flex gap-1 border-b">
         {TABS.map((t) => (

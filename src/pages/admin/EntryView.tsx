@@ -1,6 +1,6 @@
-import { ArrowLeft, Ban, Download, History, Loader2, RotateCcw } from "lucide-react";
+import { Ban, Download, History, Loader2, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { downloadEntry } from "@/api/hooks/reports";
 import { useAdminEntry, useEntryLog, useReopenEntry, useVoidEntry, type LogItem } from "@/api/hooks/entries";
@@ -14,6 +14,7 @@ import { toEngineForm } from "@/lib/defs";
 import type { Context, Data, Form } from "@/lib/engine";
 import { ApiError, errorMessage } from "@/lib/errors";
 import { formatDate, formatDateTime } from "@/lib/time";
+import { TopBarPath } from "@/components/layout/TopBarPath";
 
 /** Admin: one entry, read-only, with its change log. Reopen or void from here. */
 export default function EntryView() {
@@ -31,23 +32,13 @@ export default function EntryView() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link to="/admin/entries" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-4" /> Entries
-          </Link>
-          <div className="mt-1 flex items-center gap-3">
-            <h1 className="text-2xl font-semibold">{e.logsheet_name}</h1>
-            <StatusBadge status={shownStatus} className="text-sm" />
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {e.logsheet_code} · Rev {e.rev} · {e.machine_code} · {e.shift_name} · {formatDate(e.entry_date)}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Started by {e.created_by_name} · {formatDateTime(e.created_at)}
-            {e.submitted_at && ` · Submitted by ${e.submitted_by_name} · ${formatDateTime(e.submitted_at)}`}
-          </p>
-        </div>
-        <div className="flex gap-2">
+        <TopBarPath
+          parts={[{ label: "Entries", to: "/admin/entries" }]}
+          title={e.logsheet_name}
+          badge={<StatusBadge status={shownStatus} />}
+          details={`${e.logsheet_code} · Rev ${e.rev} · ${e.machine_code} · ${e.shift_name} · ${formatDate(e.entry_date)}`}
+        actions={
+          <>
           <Button variant="outline" onClick={() => downloadEntry(id).catch((err) => toast.error(errorMessage(err)))}><Download /> Excel</Button>
           {e.status === "submitted" && (
             <Button variant="outline" onClick={() => setAction("reopen")}><RotateCcw /> Reopen</Button>
@@ -55,6 +46,14 @@ export default function EntryView() {
           {e.status !== "void" && (
             <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setAction("void")}><Ban /> Void</Button>
           )}
+          </>
+        }
+      />
+        <div>
+          <p className="text-sm text-muted-foreground">
+            Started by {e.created_by_name} · {formatDateTime(e.created_at)}
+            {e.submitted_at && ` · Submitted by ${e.submitted_by_name} · ${formatDateTime(e.submitted_at)}`}
+          </p>
         </div>
       </div>
 

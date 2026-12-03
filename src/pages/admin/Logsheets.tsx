@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Ban, Eye, Loader2, PencilRuler, Pencil, Plus, RotateCcw, Search } from "lucide-react";
+import { Ban, ClipboardList, Eye, Factory, Loader2, PencilRuler, Pencil, Plus, RotateCcw, Search } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
@@ -9,7 +9,8 @@ import { useCreateLogsheet, useLogsheets, useUpdateLogsheet, type Logsheet } fro
 import { usePlants } from "@/api/hooks/masters";
 import { ErrorBox } from "@/components/ErrorBox";
 import { FieldError } from "@/components/FieldError";
-import { Badge } from "@/components/ui/badge";
+import { VersionStatus } from "@/components/VersionStatus";
+import { TopBarPath } from "@/components/layout/TopBarPath";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { applyFieldErrors, errorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 
 /** Admin: list, create, edit and deactivate logsheets. Logsheets are never deleted. */
 export default function Logsheets() {
@@ -30,19 +32,34 @@ export default function Logsheets() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Logsheet | null>(null);
   const [toggling, setToggling] = useState<Logsheet | null>(null);
+  const navigate = useNavigate();
+
+  const rows = list.data ?? [];
+  const drafts = rows.filter((l) => l.draft_version_id).length;
+  const noLive = rows.filter((l) => !l.live_version_id).length;
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Logsheets</h1>
-        <Button onClick={() => setOpen(true)}>
-          <Plus /> New logsheet
-        </Button>
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="relative w-72">
+    // The title and filters stay in place. Only the table scrolls, under a fixed header row.
+    <div className="flex h-full min-h-0 flex-col gap-5">
+      <TopBarPath
+        title="Logsheets"
+        details={
+          list.isSuccess
+            ? `${rows.length} logsheet${rows.length === 1 ? "" : "s"} · ${drafts} draft${drafts === 1 ? "" : "s"} in progress${noLive ? ` · ${noLive} not published yet` : ""}`
+            : "Design the forms operators fill on each machine."
+        }
+        actions={
+          <Button onClick={() => setOpen(true)}>
+            <Plus /> New logsheet
+          </Button>
+        }
+      />
+      <div className="shrink-0">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-80">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-          <Input className="pl-8" placeholder="Search code, name, doc no." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input className="pl-8" placeholder="Search name, code or doc no." value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Dropdown className="w-56" value={plantId ?? ""} onChange={(e) => setPlantId(e.target.value ? Number(e.target.value) : null)}>
           <option value="">All plants</option>
@@ -55,72 +72,102 @@ export default function Logsheets() {
           Show inactive
         </label>
       </div>
+      </div>
 
       {list.isError ? (
         <ErrorBox error={list.error} onRetry={() => list.refetch()} />
       ) : (
-        <Table>
-          <TableHeader>
+        <div className="min-h-0 flex-1">
+        <Table wrapperClassName="max-h-full">
+          <TableHeader className="sticky top-0 z-10 bg-muted shadow-[inset_0_-1px_0_hsl(var(--border))]">
             <TableRow>
-              <TableHead>Code</TableHead>
-              <TableHead>Name</TableHead>
+              <TableHead>Logsheet</TableHead>
               <TableHead>Plant</TableHead>
-              <TableHead>Doc no.</TableHead>
-              <TableHead>Live rev</TableHead>
-              <TableHead>Draft</TableHead>
+              <TableHead>Filled</TableHead>
+              <TableHead>Version</TableHead>
               <TableHead>Machines</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="w-44 text-right">Actions</TableHead>
+              <TableHead className="w-56" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {list.isPending && (
-              <TableRow><TableCell colSpan={9} className="py-8 text-center text-muted-foreground">Loading…</TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">Loading…</TableCell></TableRow>
             )}
-            {list.data?.length === 0 && (
-              <TableRow><TableCell colSpan={9} className="py-8 text-center text-muted-foreground">No logsheets yet. Click "New logsheet".</TableCell></TableRow>
-            )}
-            {list.data?.map((l) => (
-              <TableRow key={l.id} className={l.active ? "" : "opacity-60"}>
-                <TableCell className="font-medium">
-                  <Link to={`/admin/logsheets/${l.id}`} className="text-primary underline-offset-4 hover:underline">{l.code}</Link>
+            {list.isSuccess && rows.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="py-12 text-center">
+                  <ClipboardList className="mx-auto mb-2 size-8 text-muted-foreground/60" />
+                  <div className="font-medium">{search || plantId ? "No logsheet matches." : "No logsheets yet."}</div>
+                  <div className="text-sm text-muted-foreground">{search || plantId ? "Try another search or plant." : 'Click "New logsheet" or use Import.'}</div>
                 </TableCell>
-                <TableCell>{l.name}</TableCell>
+              </TableRow>
+            )}
+            {rows.map((l) => (
+              <TableRow
+                key={l.id}
+                onClick={() => navigate(`/admin/logsheets/${l.id}`)}
+                className={cn("group cursor-pointer", !l.active && "opacity-60")}
+              >
+                <TableCell className="py-3">
+                  <Link to={`/admin/logsheets/${l.id}`} onClick={stop} className="font-medium hover:underline">{l.name}</Link>
+                  <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+                    <span className="font-mono">{l.code}</span>
+                    {l.doc_no && <span>· Doc {l.doc_no}</span>}
+                    {l.process && <span>· {l.process}</span>}
+                  </div>
+                </TableCell>
                 <TableCell>{l.plant_code}</TableCell>
-                <TableCell>{l.doc_no || "—"}</TableCell>
-                <TableCell>{l.live_rev ? <Badge variant="success">Rev {l.live_rev}</Badge> : <span className="text-muted-foreground">None</span>}</TableCell>
-                <TableCell>{l.draft_rev ? <Badge variant="outline">Rev {l.draft_rev}</Badge> : "—"}</TableCell>
-                <TableCell>{l.machine_count}</TableCell>
-                <TableCell><Badge variant={l.active ? "success" : "muted"}>{l.active ? "Active" : "Inactive"}</Badge></TableCell>
+                <TableCell className="text-muted-foreground">{l.frequency === "shift" ? "Per shift" : "Per day"}</TableCell>
                 <TableCell>
-                  <div className="flex justify-end gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {l.live_rev ? <VersionStatus status="published" rev={l.live_rev} /> : <span className="text-sm text-muted-foreground">Not live</span>}
+                    {l.draft_rev && <VersionStatus status="draft" rev={l.draft_rev} />}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <span className={cn("inline-flex items-center gap-1.5 tabular-nums", l.machine_count === 0 && "text-amber-700")}>
+                    <Factory className="size-4 text-muted-foreground" /> {l.machine_count}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <span className="inline-flex items-center gap-1.5 text-sm">
+                    <span className={cn("size-1.5 rounded-full", l.active ? "bg-emerald-500" : "bg-muted-foreground/50")} />
+                    {l.active ? "Active" : "Inactive"}
+                  </span>
+                </TableCell>
+                <TableCell onClick={stop}>
+                  <div className="flex items-center justify-end gap-1">
                     {l.draft_version_id ? (
                       <Button size="sm" variant="outline" asChild title={`Design Rev ${l.draft_rev} (draft): add forms and fields`}>
-                        <Link to={`/admin/versions/${l.draft_version_id}`}><PencilRuler /> Design</Link>
+                        <Link to={`/admin/versions/${l.draft_version_id}`}><PencilRuler /> Design draft</Link>
                       </Button>
                     ) : l.live_version_id ? (
-                      <Button size="sm" variant="outline" asChild title={`View Rev ${l.live_rev} (live). To change it, start a new revision.`}>
-                        <Link to={`/admin/versions/${l.live_version_id}`}><Eye /> View</Link>
+                      <Button size="sm" variant="ghost" asChild title={`View Rev ${l.live_rev} (live). To change it, start a new revision.`}>
+                        <Link to={`/admin/versions/${l.live_version_id}`}><Eye /> View form</Link>
                       </Button>
                     ) : null}
-                    <Button size="icon" variant="ghost" title="Edit details" onClick={() => setEditing(l)}>
-                      <Pencil />
-                    </Button>
-                    {l.active ? (
-                      <Button size="icon" variant="ghost" title="Deactivate" className="text-destructive hover:text-destructive" onClick={() => setToggling(l)}>
-                        <Ban />
+                    <div className="flex opacity-50 transition-opacity group-hover:opacity-100">
+                      <Button size="icon" variant="ghost" title="Edit details" onClick={() => setEditing(l)}>
+                        <Pencil />
                       </Button>
-                    ) : (
-                      <Button size="icon" variant="ghost" title="Activate again" onClick={() => setToggling(l)}>
-                        <RotateCcw />
-                      </Button>
-                    )}
+                      {l.active ? (
+                        <Button size="icon" variant="ghost" title="Deactivate" className="hover:text-destructive" onClick={() => setToggling(l)}>
+                          <Ban />
+                        </Button>
+                      ) : (
+                        <Button size="icon" variant="ghost" title="Activate again" onClick={() => setToggling(l)}>
+                          <RotateCcw />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
+        </div>
       )}
       <NewLogsheetDialog open={open} onOpenChange={setOpen} />
       <EditLogsheetDialog logsheet={editing} onClose={() => setEditing(null)} />

@@ -11,6 +11,7 @@ import { Dropdown } from "@/components/ui/dropdown";
 import { load, save } from "@/lib/storage";
 import { formatDate, plantDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { TopBarPath } from "@/components/layout/TopBarPath";
 
 const PLANT_KEY = "logsheet.overview.plant";
 const ORDER = ["missing", "reopened", "draft", "todo", "submitted"] as const;
@@ -35,11 +36,11 @@ export default function Overview({ me }: { me: Me }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Overview</h1>
-          <p className="text-sm text-muted-foreground">Welcome, {me.full_name || me.username}. Logsheets per machine and shift for {formatDate(date)}. The page refreshes by itself every minute.</p>
-        </div>
+      <TopBarPath
+        title="Overview"
+        details={`Welcome, ${me.full_name || me.username}. Logsheets per machine and shift for ${formatDate(date)}. Refreshes every minute.`}
+        actions={
+          <>
         <div className="flex items-center gap-2">
           <Dropdown
             className="w-56"
@@ -57,7 +58,9 @@ export default function Overview({ me }: { me: Me }) {
           <input type="date" max={plantDate()} className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
           <Button size="icon" variant="outline" title="Refresh" onClick={() => q.refetch()}><RefreshCw /></Button>
         </div>
-      </div>
+          </>
+        }
+      />
 
       {plants.isError && <ErrorBox error={plants.error} onRetry={() => plants.refetch()} />}
       {q.isError && <ErrorBox error={q.error} onRetry={() => q.refetch()} />}

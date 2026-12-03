@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatDateTime } from "@/lib/time";
+import { TopBarPath } from "@/components/layout/TopBarPath";
 
 const PAGE = 50;
 const NUM_KEYS = ["plant_id", "logsheet_id", "machine_id", "shift_id", "operator_id"] as const;
@@ -62,7 +63,7 @@ export default function Entries() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Entries</h1>
+      <TopBarPath title="Entries" details="Logsheets filled by operators, for every machine and shift." />
 
       <div className="grid grid-cols-4 gap-3 rounded-lg border bg-muted/30 p-3 xl:grid-cols-8">
         {sel("plant_id", "Plant", (plants.data ?? []).map((p) => ({ v: p.id, l: p.code })))}

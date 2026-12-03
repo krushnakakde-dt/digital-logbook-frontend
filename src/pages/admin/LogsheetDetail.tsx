@@ -1,10 +1,12 @@
-import { ArrowLeft, Copy, Eye, Loader2, Pencil, PencilRuler } from "lucide-react";
+import { Copy, Eye, Factory, Info, Layers, Loader2, Pencil, PencilRuler, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { useLogsheet, useNewRevision, useSetLogsheetMachines, useUpdateLogsheet, type LogsheetDetail as Detail } from "@/api/hooks/defs";
+import { useLogsheet, useNewRevision, useSetLogsheetMachines, useUpdateLogsheet, type LogsheetDetail as Detail, type Version } from "@/api/hooks/defs";
 import { useMachines } from "@/api/hooks/masters";
 import { ErrorBox } from "@/components/ErrorBox";
+import { TopBarPath } from "@/components/layout/TopBarPath";
+import { VersionStatus } from "@/components/VersionStatus";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,97 +25,178 @@ export default function LogsheetDetail() {
   const id = Number(useParams().id);
   const q = useLogsheet(id);
   const [tab, setTab] = useState<Tab>("versions");
+  const newRev = useNewRevision(id);
+  const navigate = useNavigate();
 
   if (q.isError) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
   if (q.isPending) return <p className="text-muted-foreground">Loading…</p>;
   const l = q.data;
+  const live = l.versions.find((v) => v.id === l.live_version_id);
+  const draft = l.versions.find((v) => v.id === l.draft_version_id);
+  const current = draft ?? live;
+
+  const startRevision = (from: Version) =>
+    newRev.mutate(from.id, {
+      onSuccess: (nv) => {
+        toast.success(`Rev ${nv.rev} started as a copy of Rev ${from.rev}.`);
+        navigate(`/admin/versions/${nv.id}`);
+      },
+      onError: (e) => toast.error(errorMessage(e)),
+    });
+
+  const tabs: { key: Tab; label: string; icon: typeof Layers; count?: number }[] = [
+    { key: "versions", label: "Versions", icon: Layers, count: l.versions.length },
+    { key: "machines", label: "Machines", icon: Factory, count: l.machine_ids.length },
+    { key: "details", label: "Details", icon: Settings2 },
+  ];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <Link to="/admin/logsheets" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> Logsheets
-        </Link>
-        <div className="mt-1 flex items-center gap-3">
-          <h1 className="text-2xl font-semibold">{l.code}</h1>
-          <span className="text-lg text-muted-foreground">{l.name}</span>
-          {!l.active && <Badge variant="muted">Inactive</Badge>}
+    // The title, cards and tabs stay in place. Only the tab content scrolls.
+    <div className="flex h-full min-h-0 flex-col gap-6">
+      <div className="contents">
+        <TopBarPath
+          parts={[{ label: "Logsheets", to: "/admin/logsheets" }]}
+          title={l.name}
+          badge={
+            <>
+              <Badge variant="outline" className="font-mono">{l.code}</Badge>
+              {!l.active && <Badge variant="muted">Inactive</Badge>}
+            </>
+          }
+          details={[`Plant ${l.plant_code}`, l.frequency === "shift" ? "Filled per shift" : "Filled per day", l.process, l.doc_no && `Doc ${l.doc_no}`].filter(Boolean).join(" · ")}
+        actions={
+          <>
+          {draft ? (
+            <Button asChild>
+              <Link to={`/admin/versions/${draft.id}`}><PencilRuler /> Continue Rev {draft.rev} draft</Link>
+            </Button>
+          ) : (
+            <>
+              {live && (
+                <Button variant="outline" asChild>
+                  <Link to={`/admin/versions/${live.id}`}><Eye /> View live form</Link>
+                </Button>
+              )}
+              {live && (
+                <Button disabled={newRev.isPending} onClick={() => startRevision(live)}>
+                  {newRev.isPending ? <Loader2 className="animate-spin" /> : <Copy />} New revision
+                </Button>
+              )}
+            </>
+          )}
+          </>
+        }
+      />
+      </div>
+
+      <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat
+          label="Live version"
+          value={live ? `Rev ${live.rev}` : "None"}
+          note={live?.published_at ? `since ${formatDateTime(live.published_at)}` : "Nothing published yet"}
+          tone={live ? "good" : "warn"}
+        />
+        <Stat
+          label="Draft"
+          value={draft ? `Rev ${draft.rev}` : "None"}
+          note={draft ? `based on ${draft.based_on_rev ? `Rev ${draft.based_on_rev}` : "a new form"}` : "No changes in progress"}
+          tone={draft ? "warn" : undefined}
+        />
+        <Stat label="Forms · fields" value={current ? `${current.form_count} · ${current.field_count}` : "—"} note={draft ? "in the draft" : "in the live version"} />
+        <Stat
+          label="Machines"
+          value={String(l.machine_ids.length)}
+          note={l.machine_ids.length ? "use this logsheet" : "Operators cannot fill it yet"}
+          tone={l.machine_ids.length ? undefined : "warn"}
+          onClick={() => setTab("machines")}
+        />
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex shrink-0 gap-1 border-b">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={cn(
+                "-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
+                tab === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <t.icon className="size-4" />
+              {t.label}
+              {t.count != null && (
+                <span className={cn("rounded-full px-1.5 text-xs", tab === t.key ? "bg-primary text-primary-foreground" : "bg-muted")}>{t.count}</span>
+              )}
+            </button>
+          ))}
         </div>
-        <p className="text-sm text-muted-foreground">
-          Plant {l.plant_code} · {l.frequency === "shift" ? "per shift" : "per day"}
-          {l.doc_no && ` · Doc ${l.doc_no}`} · Live: {l.live_rev ? `Rev ${l.live_rev}` : "none"}
-        </p>
+        <div key={tab} className="min-h-0 flex-1 overflow-y-auto pt-5">
+          {tab === "versions" && <VersionsTab l={l} onNewRevision={startRevision} busy={newRev.isPending} />}
+          {tab === "machines" && <MachinesTab key={l.machine_ids.join(",")} l={l} />}
+          {tab === "details" && <DetailsTab key={l.updated_at} l={l} />}
+        </div>
       </div>
-      {l.draft_version_id ? (
-        <Button size="lg" asChild>
-          <Link to={`/admin/versions/${l.draft_version_id}`}><PencilRuler /> Open designer (Rev {l.draft_rev} draft)</Link>
-        </Button>
-      ) : l.live_version_id ? (
-        <Button size="lg" variant="outline" asChild>
-          <Link to={`/admin/versions/${l.live_version_id}`}><Eye /> View Rev {l.live_rev} (live)</Link>
-        </Button>
-      ) : null}
-      </div>
-
-      <div className="flex gap-1 border-b">
-        {(["versions", "machines", "details"] as Tab[]).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={cn(
-              "-mb-px border-b-2 px-4 py-2 text-sm font-medium capitalize",
-              tab === t ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t}
-            {t === "machines" && ` (${l.machine_ids.length})`}
-          </button>
-        ))}
-      </div>
-
-      {tab === "versions" && <VersionsTab l={l} />}
-      {tab === "machines" && <MachinesTab key={l.machine_ids.join(",")} l={l} />}
-      {tab === "details" && <DetailsTab key={l.updated_at} l={l} />}
     </div>
   );
 }
 
-function VersionsTab({ l }: { l: Detail }) {
-  const newRev = useNewRevision(l.id);
-  const navigate = useNavigate();
+/** A small summary card at the top of the page. */
+function Stat({ label, value, note, tone, onClick }: { label: string; value: string; note: string; tone?: "good" | "warn"; onClick?: () => void }) {
+  const Comp = onClick ? "button" : "div";
+  return (
+    <Comp
+      onClick={onClick}
+      className={cn("rounded-lg border bg-card p-4 text-left", onClick && "transition-colors hover:bg-muted/50")}
+    >
+      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {tone && <span className={cn("size-1.5 rounded-full", tone === "good" ? "bg-emerald-500" : "bg-amber-500")} />}
+        {label}
+      </div>
+      <div className="mt-1 text-xl font-semibold">{value}</div>
+      <div className="truncate text-xs text-muted-foreground">{note}</div>
+    </Comp>
+  );
+}
+
+function VersionsTab({ l, onNewRevision, busy }: { l: Detail; onNewRevision: (v: Version) => void; busy: boolean }) {
   return (
     <div className="space-y-3">
-      {!l.draft_version_id && (
-        <p className="text-sm text-muted-foreground">
-          To change the form, start a new revision from a version. The live version stays as it is until you publish.
-        </p>
-      )}
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <Info className="mt-0.5 size-4 shrink-0" />
+        {l.draft_version_id
+          ? "A draft is open. Publish it in the designer to make it live. Operators keep using the live version until then."
+          : "A published version cannot change. To change the form, start a new revision. Operators keep using the live version until you publish."}
+      </p>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Rev</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead>Version</TableHead>
             <TableHead>Forms</TableHead>
             <TableHead>Fields</TableHead>
             <TableHead>Based on</TableHead>
+            <TableHead>Created</TableHead>
             <TableHead>Published</TableHead>
-            <TableHead className="w-80" />
+            <TableHead />
           </TableRow>
         </TableHeader>
         <TableBody>
+          {l.versions.length === 0 && (
+            <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No versions yet.</TableCell></TableRow>
+          )}
           {l.versions.map((v) => (
-            <TableRow key={v.id}>
-              <TableCell className="font-medium">Rev {v.rev}</TableCell>
+            <TableRow key={v.id} className={cn(v.status === "retired" && "text-muted-foreground")}>
               <TableCell>
-                <Badge variant={v.status === "published" ? "success" : v.status === "draft" ? "outline" : "muted"} className="capitalize">
-                  {v.status}
-                </Badge>
+                <div className="flex items-center gap-3">
+                  <span className="whitespace-nowrap font-medium">Rev {v.rev}</span>
+                  <VersionStatus status={v.status} />
+                </div>
               </TableCell>
-              <TableCell>{v.form_count}</TableCell>
-              <TableCell>{v.field_count}</TableCell>
-              <TableCell>{v.based_on_rev ? `Rev ${v.based_on_rev}` : "—"}</TableCell>
-              <TableCell className="text-muted-foreground">{v.published_at ? formatDateTime(v.published_at) : "—"}</TableCell>
+              <TableCell className="tabular-nums">{v.form_count}</TableCell>
+              <TableCell className="tabular-nums">{v.field_count}</TableCell>
+              <TableCell className="whitespace-nowrap">{v.based_on_rev ? `Rev ${v.based_on_rev}` : "—"}</TableCell>
+              <TableCell className="whitespace-nowrap text-muted-foreground">{formatDateTime(v.created_at)}</TableCell>
+              <TableCell className="whitespace-nowrap text-muted-foreground">{v.published_at ? formatDateTime(v.published_at) : "—"}</TableCell>
               <TableCell>
                 <div className="flex justify-end gap-2">
                   {v.status === "draft" ? (
@@ -126,21 +209,8 @@ function VersionsTab({ l }: { l: Detail }) {
                     </Button>
                   )}
                   {!l.draft_version_id && v.status !== "draft" && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={newRev.isPending}
-                      onClick={() =>
-                        newRev.mutate(v.id, {
-                          onSuccess: (nv) => {
-                            toast.success(`Rev ${nv.rev} started as a copy of Rev ${v.rev}.`);
-                            navigate(`/admin/versions/${nv.id}`);
-                          },
-                          onError: (e) => toast.error(errorMessage(e)),
-                        })
-                      }
-                    >
-                      <Copy /> New revision from Rev {v.rev}
+                    <Button size="sm" variant="ghost" disabled={busy} title={`Start a new draft as a copy of Rev ${v.rev}`} onClick={() => onNewRevision(v)}>
+                      <Copy /> Copy to new revision
                     </Button>
                   )}
                 </div>
@@ -162,14 +232,20 @@ function MachinesTab({ l }: { l: Detail }) {
   if (machines.isPending) return <p className="text-muted-foreground">Loading machines…</p>;
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="max-w-3xl space-y-4">
       <p className="text-sm text-muted-foreground">Operators see this logsheet only on the machines ticked here.</p>
       {machines.data.length === 0 ? (
         <p>Plant {l.plant_code} has no machines yet. Add them in pgAdmin.</p>
       ) : (
-        <div className="grid grid-cols-2 gap-2 rounded-lg border p-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {machines.data.map((m) => (
-            <label key={m.id} className="flex cursor-pointer items-center gap-2 text-sm">
+            <label
+              key={m.id}
+              className={cn(
+                "flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-muted/50",
+                picked.includes(m.id) && "border-primary bg-primary/5",
+              )}
+            >
               <Checkbox
                 checked={picked.includes(m.id)}
                 onCheckedChange={(c) => setPicked(c ? [...picked, m.id] : picked.filter((x) => x !== m.id))}

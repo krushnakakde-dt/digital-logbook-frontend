@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDateTime } from "@/lib/time";
 import { ResetPasswordDialog } from "./users/ResetPasswordDialog";
 import { UserDialog } from "./users/UserDialog";
+import { TopBarPath } from "@/components/layout/TopBarPath";
 
 /** Admin: list, add and edit users. */
 export default function Users() {
@@ -36,13 +37,13 @@ export default function Users() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Users</h1>
-        <Button onClick={openAdd}>
-          <Plus /> Add user
-        </Button>
-      </div>
-
+      <TopBarPath title="Users" details="Who can log in. Operators only see the machines you allow."
+        actions={
+          <Button onClick={openAdd}>
+            <Plus /> Add user
+          </Button>
+        }
+      />
       <div className="flex items-center gap-4">
         <div className="relative w-72">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
