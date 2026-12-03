@@ -15,7 +15,7 @@ import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { CheckPage } from "./CheckPage";
 
-const AUTOSAVE_MS = 30_000;
+const AUTOSAVE_MS = 3_000; // save this long after the last keystroke
 const RETRY_MS = 10_000;
 const backupKey = (id: number) => `logsheet.entry.${id}`;
 
@@ -111,12 +111,20 @@ function FillEditor({ entry }: { entry: EntryDetail }) {
     }
   }, [entry.id, readOnly]);
 
-  // Save every 30 s while typing; retry every 10 s when the connection is lost.
+  // Save AUTOSAVE_MS after the operator stops typing (every change restarts the timer).
   useEffect(() => {
-    if (readOnly) return;
+    if (readOnly || state === "stale" || state === "offline" || state === "saving") return;
+    if (!dirtyRef.current) return;
+    const t = setTimeout(() => void doSave(), AUTOSAVE_MS);
+    return () => clearTimeout(t);
+  }, [data, doSave, readOnly, state]);
+
+  // Retry every 10 s when the connection is lost.
+  useEffect(() => {
+    if (readOnly || state !== "offline") return;
     const t = setInterval(() => {
-      if (dirtyRef.current && state !== "stale") void doSave();
-    }, state === "offline" ? RETRY_MS : AUTOSAVE_MS);
+      if (dirtyRef.current) void doSave();
+    }, RETRY_MS);
     return () => clearInterval(t);
   }, [doSave, readOnly, state]);
 
